@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KundaFresh - Pro Shop Owner App</title>
+  <title>KundaOne - Pro Shop Owner App</title>
   <style>
-    :root { --primary: #0f766e; --primary-dark: #115e59; --accent: #f97316; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --success: #16a34a; --danger: #dc2626; --blue: #0284c7; --purple: #6d28d9; }
+    :root { --primary: #0b2545; --primary-dark: #071930; --accent: #f97316; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --success: #16a34a; --danger: #dc2626; --blue: #0284c7; --purple: #6d28d9; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 70px; }
-    header { background: linear-gradient(135deg, #115e59 0%, #0f172a 100%); color: white; padding: 13px 16px; position: sticky; top: 0; z-index: 120; box-shadow: 0 4px 14px rgba(15,23,42,0.24); }
+    header { background: linear-gradient(135deg, #0b2545 0%, #173b66 100%); color: white; padding: 12px 16px; position: sticky; top: 0; z-index: 120; box-shadow: 0 4px 14px rgba(11,37,69,0.24); }
     .header-inner { max-width: 780px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .brand h1 { font-size: 1.1rem; font-weight: 800; }
-    .brand small { font-size: 0.68rem; color: #99f6e4; display: block; }
+    .brand { display: flex; align-items: center; gap: 9px; }
+    .brand-logo-box { width: 38px; height: 38px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 3px; flex-shrink: 0; }
+    .brand h1 { font-size: 1.12rem; font-weight: 900; }
+    .brand h1 span { color: var(--accent); }
+    .brand small { font-size: 0.68rem; color: #fed7aa; display: block; }
     .hdr-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 
     .shop-toggle-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; border: none; cursor: pointer; transition: 0.2s; }
@@ -53,12 +56,12 @@
     .order-note { margin-top: 6px; font-size: 0.8rem; font-weight: 800; color: #9a3412; background: #ffedd5; padding: 5px 9px; border-radius: 8px; }
     .item-row.out-of-stock { opacity: 0.78; background: #fef2f2; border-color: #fecaca; }
     .row-flex { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .locked-box { padding: 10px 12px; border-radius: 10px; background: #f0fdfa; border: 1.5px solid #99f6e4; font-weight: 800; color: var(--primary-dark); font-size: 0.86rem; }
+    .locked-box { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; font-weight: 800; color: var(--primary); font-size: 0.86rem; }
     .closed-banner { padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 0.83rem; font-weight: 800; margin-top: 10px; }
     .open-banner { padding: 10px 12px; border-radius: 12px; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 0.83rem; font-weight: 800; margin-top: 10px; }
     .alert-ring-banner { padding: 11px 13px; border-radius: 12px; background: #fef08a; color: #713f12; border: 2px solid #eab308; font-size: 0.85rem; font-weight: 900; margin-bottom: 12px; display: none; animation: pulseAlert 1s infinite alternate; }
     @keyframes pulseAlert { from { transform: scale(1); } to { transform: scale(1.015); } }
-    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #0f172a; color: white; padding: 9px 16px; border-radius: 22px; font-size: 0.84rem; font-weight: 700; z-index: 600; display: none; }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #0b2545; color: white; padding: 9px 16px; border-radius: 22px; font-size: 0.84rem; font-weight: 700; z-index: 600; display: none; }
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 400; align-items: flex-end; justify-content: center; }
     .modal.open { display: flex; }
@@ -66,8 +69,8 @@
     .menu-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0; padding-bottom: 4px; }
     .menu-tab { padding: 7px 11px; border-radius: 10px; border: 1px solid var(--border); background: #f1f5f9; font-size: 0.74rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .menu-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .wallet-box { background: linear-gradient(135deg, #0f766e 0%, #1e1b4b 100%); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
-    .wallet-box small { font-size: 0.72rem; opacity: 0.88; display: block; }
+    .wallet-box { background: linear-gradient(135deg, #0b2545 0%, #f97316 100%); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .wallet-box small { font-size: 0.72rem; opacity: 0.9; display: block; }
     .wallet-box b { font-size: 1.65rem; font-weight: 900; display: block; margin-top: 4px; }
   </style>
 </head>
@@ -78,8 +81,18 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <h1>🏪 KundaFresh Shop Pro</h1>
-      <small id="hdrSub">Firebase RTDB • Secure Shop Owner Portal</small>
+      <div class="brand-logo-box">
+        <svg viewBox="0 0 100 110" width="30" height="30" xmlns="http://www.w3.org/2000/svg">
+          <path d="M36 22 V14 C36 7 64 7 64 14 V22" fill="none" stroke="#0b2545" stroke-width="6" stroke-linecap="round"/>
+          <rect x="25" y="22" width="50" height="76" rx="25" fill="#0b2545"/>
+          <rect x="37" y="34" width="12" height="52" rx="5" fill="#ffffff"/>
+          <path d="M20 58 Q40 68 78 28 L88 38 L58 63 L85 92 L67 92 L47 68 Q27 68 20 58 Z" fill="#f97316"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Kunda<span>One</span> Shop Pro</h1>
+        <small id="hdrSub">Everything You Need. One App. • Shop Owner Portal</small>
+      </div>
     </div>
     <div class="hdr-actions">
       <button type="button" id="soundToggleBtn" class="btn btn-sm btn-success" onclick="toggleAlertSound()">🔔 Sound ON</button>
@@ -99,7 +112,7 @@
   </div>
 
   <div id="shopLoginCard" class="card">
-    <h3 style="font-size:1rem;">🔐 Shop Owner Login</h3>
+    <h3 style="font-size:1rem;">🔐 KundaOne Shop Owner Login</h3>
     <small style="color:var(--muted); display:block; margin-top:3px; margin-bottom:8px;">
       Admin ಕಡೆಯಿಂದ ನೀಡಲಾದ <b>Shop ID</b> ಮತ್ತು <b>Access PIN</b> ನಮೂದಿಸಿ ಲಾಗಿನ್ ಆಗಿ.
     </small>
@@ -199,11 +212,10 @@
   </div>
 </div>
 
-<!-- Owner Menu Modal -->
 <div class="modal" id="ownerMenuModal">
   <div class="modal-sheet">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3>👤 Owner Menu</h3>
+      <h3>👤 KundaOne Owner Menu</h3>
       <button type="button" class="btn btn-sm btn-danger" onclick="closeOwnerMenuModal()">✕</button>
     </div>
 
@@ -271,13 +283,10 @@
     </div>
 
     <div id="mpane-help" style="display:none;">
-      <div class="card" style="background:#f0fdfa; border-color:#99f6e4; text-align:center; margin-bottom:0;">
-        <h4 style="font-size:1rem; color:var(--primary-dark); margin-bottom:6px;">📞 KundaFresh Owner Help Center</h4>
-        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
-          ಆರ್ಡರ್, Shop ID / PIN ಅಥವಾ Money Withdrawal ಸಹಾಯಕ್ಕಾಗಿ ತಕ್ಷಣ ಸಂಪರ್ಕಿಸಿ:
-        </p>
+      <div class="card" style="background:#f8fafc; border-color:#cbd5e1; text-align:center; margin-bottom:0;">
+        <h4 style="font-size:1rem; color:var(--primary); margin-bottom:6px;">📞 KundaOne Owner Help Center</h4>
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-          <a class="btn btn-success" href="https://wa.me/919876543210?text=%F0%9F%8F%AA%20KundaFresh%20Owner%20Help%20Center" target="_blank" rel="noopener noreferrer">💬 WhatsApp Support</a>
+          <a class="btn btn-success" href="https://wa.me/919876543210?text=%F0%9F%8F%AA%20KundaOne%20Owner%20Help%20Center" target="_blank" rel="noopener noreferrer">💬 WhatsApp Support</a>
           <a class="btn btn-blue" href="tel:9876543210">📞 Call Support</a>
         </div>
       </div>
@@ -286,9 +295,6 @@
     <div id="mpane-logout" style="display:none;">
       <div class="card" style="background:#fffbeb; border-color:#fde68a; margin-bottom:0;">
         <h4 style="font-size:1rem; color:#92400e;">🚪 Login Out</h4>
-        <p style="font-size:0.82rem; color:var(--muted); margin-top:6px;">
-          ಈಗ ಲಾಗಿನ್ ಆಗಿರುವ Shop ನಿಂದ Login Out ಆದರೆ, ಮತ್ತೆ Admin ನೀಡಿದ Shop ID ಮತ್ತು PIN ಹಾಕಿ ಲಾಗಿನ್ ಆಗಬೇಕಾಗುತ್ತದೆ.
-        </p>
         <button type="button" class="btn btn-danger" style="width:100%; margin-top:12px;" onclick="logoutOwnerShop()">🚪 Confirm Login Out</button>
       </div>
     </div>
@@ -346,18 +352,9 @@
   let seenPendingOrderIds = null;
   let audioCtx = null;
 
-  function normShopKey(v) {
-    return String(v || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
-  }
-
-  function normText(v) {
-    return String(v || "").trim().toLowerCase();
-  }
-
-  function getCategoryLabel(cat) {
-    return CAT_LABELS[cat] || String(cat || "Fresh Fish");
-  }
-
+  function normShopKey(v) { return String(v || "").trim().toLowerCase().replace(/[\s_-]+/g, ""); }
+  function normText(v) { return String(v || "").trim().toLowerCase(); }
+  function getCategoryLabel(cat) { return CAT_LABELS[cat] || String(cat || "Fresh Fish"); }
   function getUnitRateText(cat) {
     if (SERVICE_CATS.includes(cat)) return "Service Charge";
     if (PACKET_CATS.includes(cat)) return "Packet";
@@ -425,7 +422,6 @@
         osc1.stop(start + 0.42);
         osc2.stop(start + 0.42);
       }
-
       if (navigator.vibrate) navigator.vibrate([350, 150, 350, 150, 450]);
     } catch (e) {}
   }
@@ -456,8 +452,7 @@
   function isUserTypingOrEditing() {
     const active = document.activeElement;
     if (!active) return false;
-    const tag = active.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    return ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
   }
 
   function toast(msg) {
@@ -469,9 +464,7 @@
     window._ot = setTimeout(() => { el.style.display = "none"; }, 2300);
   }
 
-  function isSafeUrl(u) {
-    return /^https?:\/\//i.test(String(u || "").trim());
-  }
+  function isSafeUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()); }
 
   async function rtdbPut(path, val) {
     try {
@@ -637,9 +630,7 @@
     toast(nextOpen ? "🟢 ಶಾಪ್ ಈಗ OPEN ಆಗಿದೆ!" : "🔴 ಶಾಪ್ ಈಗ CLOSED ಆಗಿದೆ!");
   }
 
-  function getLockedShopId() {
-    return localStorage.getItem(LOCKED_SHOP_KEY) || "";
-  }
+  function getLockedShopId() { return localStorage.getItem(LOCKED_SHOP_KEY) || ""; }
 
   function findRegisteredShop(shopIdInput) {
     const rawTrim = String(shopIdInput || "").trim();
@@ -668,16 +659,10 @@
     }
 
     const foundShop = findRegisteredShop(rawId);
-    if (!foundShop) {
-      toast("ಮಾನ್ಯವಾದ Shop ID ಅಲ್ಲ. Admin ನೀಡಿದ Shop ID ಪರಿಶೀಲಿಸಿ.");
-      return;
-    }
+    if (!foundShop) { toast("ಮಾನ್ಯವಾದ Shop ID ಅಲ್ಲ. Admin ನೀಡಿದ Shop ID ಪರಿಶೀಲಿಸಿ."); return; }
 
     const assignedPin = String(foundShop.pin || "").trim();
-    if (!assignedPin || pin !== assignedPin) {
-      toast("ತಪ್ಪಾದ Access PIN! Admin ನೀಡಿದ PIN ನಮೂದಿಸಿ.");
-      return;
-    }
+    if (!assignedPin || pin !== assignedPin) { toast("ತಪ್ಪಾದ Access PIN! Admin ನೀಡಿದ PIN ನಮೂದಿಸಿ."); return; }
 
     const exactShopId = foundShop.shopId || foundShop.id;
     localStorage.setItem(LOCKED_SHOP_KEY, exactShopId);
@@ -718,24 +703,15 @@
     else if (upper.includes("CLIMB")) cat = "climber";
     else if (upper.includes("GRASS")) cat = "grass_cutting";
 
-    return {
-      shopId,
-      shopName: shopId,
-      zone,
-      cat,
-      catLabel: getCategoryLabel(cat)
-    };
+    return { shopId, shopName: shopId, zone, cat, catLabel: getCategoryLabel(cat) };
   }
 
-  /* Shows all items matching Shop ID OR Shop Name OR same Zone + Category (Fish, Electric, Plumbing, etc.) */
   function isItemForLockedShop(item, meta) {
     if (!item || !meta) return false;
     const itemSidNorm = normShopKey(item.shopId);
     const metaSidNorm = normShopKey(meta.shopId);
-
     if (itemSidNorm && metaSidNorm && itemSidNorm === metaSidNorm) return true;
     if (item.shopName && meta.shopName && normText(item.shopName) === normText(meta.shopName)) return true;
-
     const sameZone = !item.zone || normText(item.zone) === normText(meta.zone);
     const sameCat = normText(item.cat) === normText(meta.cat);
     return sameZone && sameCat;
@@ -780,9 +756,7 @@
     document.getElementById("ownerMenuModal").classList.add("open");
   }
 
-  function closeOwnerMenuModal() {
-    document.getElementById("ownerMenuModal").classList.remove("open");
-  }
+  function closeOwnerMenuModal() { document.getElementById("ownerMenuModal").classList.remove("open"); }
 
   function switchOwnerMenuTab(tab) {
     ["profile", "history", "withdraw", "help", "logout"].forEach(t => {
@@ -798,16 +772,10 @@
     const box = document.getElementById("ownerHistoryBox");
     if (!box) return;
     const lockedId = getLockedShopId();
-    if (!lockedId) {
-      box.innerHTML = "<p style='color:var(--muted); margin-top:8px;'>ಮೊದಲು Shop Login ಮಾಡಿ.</p>";
-      return;
-    }
+    if (!lockedId) { box.innerHTML = "<p style='color:var(--muted); margin-top:8px;'>ಮೊದಲು Shop Login ಮಾಡಿ.</p>"; return; }
     const meta = getShopMeta(lockedId);
     const list = getOrders().filter(Boolean).filter(o => belongsToLockedShop(o, meta));
-    if (!list.length) {
-      box.innerHTML = "<p style='color:var(--muted); margin-top:8px;'>ಇನ್ನೂ ಯಾವುದೇ Order History ಇಲ್ಲ.</p>";
-      return;
-    }
+    if (!list.length) { box.innerHTML = "<p style='color:var(--muted); margin-top:8px;'>ಇನ್ನೂ ಯಾವುದೇ Order History ಇಲ್ಲ.</p>"; return; }
     box.innerHTML = list.map(o => `
       <div class="order-card">
         <div class="row-flex">
@@ -815,7 +783,7 @@
           <span class="pill ${o.status === "Delivered" ? "ok" : o.status === "Rejected by Shop" ? "bad" : "warn"}">${esc(o.status)}</span>
         </div>
         <small style="color:var(--muted); display:block; margin-top:3px;">
-          ಗ್ರಾಹಕ: ${esc(o.name)} (${esc(o.phone)}) • ${esc(o.paymentMethod || "COD")} • ${esc(o.createdAt || "")}
+          ಗ್ರಾಹಕ: ${esc(o.name)} • ${esc(o.paymentMethod || "COD")} • ${esc(o.createdAt || "")}
         </small>
       </div>
     `).join("");
@@ -914,7 +882,8 @@
 
     const prof = getOwnerProfile();
     const meta = getShopMeta(lockedId);
-    const list = getOwnerWithdraws();
+    const cloudList = Array.isArray(await rtdbGet("owner_withdraws")) ? await rtdbGet("owner_withdraws") : getOwnerWithdraws();
+    const list = Array.isArray(cloudList) ? [...cloudList] : [];
     list.unshift({
       id: "OWD-" + Math.floor(1000 + Math.random() * 9000),
       shopId: meta.shopId,
@@ -1178,7 +1147,7 @@
               <b>#${esc(o.id)} • ₹${shopAmt}</b>
               <span class="${pClass}">${esc(o.status)}</span>
             </div>
-            <div style="margin-top:4px;"><b>ಗ್ರಾಹಕ:</b> ${esc(o.name)} • 📞 ${esc(o.phone)}</div>
+            <div style="margin-top:4px;"><b>ಗ್ರಾಹಕ:</b> ${esc(o.name)}</div>
             <small style="color:var(--muted); display:block;">📍 ${esc(o.addr)} (${esc(o.zone)}) • ${esc(payInfo)}${esc(cpnInfo)}${o.assignedRider ? ` • Rider: ${esc(o.assignedRider)}` : ""}</small>
             <div style="margin-top:5px;">${matchingItems.map(i => `${esc(i.name)} (${esc(i.cut)}) ×${safeNum(i.qty, 1)}`).join(", ")}</div>
             ${o.note ? `<div class="order-note">📝 Note: ${esc(o.note)}</div>` : ""}
