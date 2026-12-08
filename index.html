@@ -59,7 +59,8 @@
     .locked-box { padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; font-weight: 800; color: var(--primary); font-size: 0.86rem; }
     .closed-banner { padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-size: 0.83rem; font-weight: 800; margin-top: 10px; }
     .open-banner { padding: 10px 12px; border-radius: 12px; background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 0.83rem; font-weight: 800; margin-top: 10px; }
-    .alert-ring-banner { padding: 11px 13px; border-radius: 12px; background: #fef08a; color: #713f12; border: 2px solid #eab308; font-size: 0.85rem; font-weight: 900; margin-bottom: 12px; display: none; animation: pulseAlert 1s infinite alternate; }
+    .alert-ring-banner { padding: 11px 13px; border-radius: 12px; background: #fef08a; color: #713f12; border: 2px solid #eab308; font-size: 0.85rem; font-weight: 900; margin-bottom: 12px; display: none; animation: pulseAlert 1s infinite alternate; cursor: pointer; }
+    .payment-success-banner { padding: 11px 13px; border-radius: 12px; background: #dcfce7; color: #166534; border: 2px solid #16a34a; font-size: 0.86rem; font-weight: 900; margin-bottom: 12px; display: none; cursor: pointer; }
     @keyframes pulseAlert { from { transform: scale(1); } to { transform: scale(1.015); } }
     .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: #0b2545; color: white; padding: 9px 16px; border-radius: 22px; font-size: 0.84rem; font-weight: 700; z-index: 600; display: none; }
 
@@ -107,6 +108,10 @@
 </header>
 
 <div class="container">
+  <div id="ownerPaymentSuccessBanner" class="payment-success-banner" onclick="this.style.display='none'">
+    ✅ Payment Success! ನಿಮ್ಮ Withdrawal ಮೊತ್ತ Paid ಆಗಿದೆ. (Click to hide)
+  </div>
+
   <div id="newOrderAlertBanner" class="alert-ring-banner" onclick="stopVisualAlert()">
     🚨 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ! ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ Accept ಮಾಡಿ. (Stop Alert)
   </div>
@@ -140,8 +145,8 @@
         <small>New / Pending</small>
         <b id="sPendingCount" style="color:var(--accent);">0</b>
       </div>
-      <div class="stat-box">
-        <small>Total Earnings</small>
+      <div class="stat-box" style="cursor:pointer;" onclick="openOwnerMenuModal('withdraw')">
+        <small>Wallet Balance</small>
         <b id="sTotalEarnings" style="color:var(--blue);">₹0</b>
       </div>
     </div>
@@ -244,7 +249,7 @@
 
     <div id="mpane-withdraw" style="display:none;">
       <div class="wallet-box">
-        <small>Available Shop Earnings to Withdraw</small>
+        <small>Available Shop Wallet Balance to Withdraw</small>
         <b id="ownerAvailBalDisplay">₹0</b>
         <small id="ownerWdSubInfo" style="margin-top:4px;">Total Earned: ₹0 • Pending: ₹0 • Paid: ₹0</small>
       </div>
@@ -278,7 +283,7 @@
         </div>
       </div>
 
-      <button type="button" class="btn btn-purple" style="width:100%; margin-top:12px;" onclick="submitOwnerWithdraw()">💸 Request Withdraw</button>
+      <button type="button" class="btn btn-purple" style="width:100%; margin-top:12px;" onclick="submitOwnerWithdraw()">💸 Request Withdraw (Send to WhatsApp)</button>
       <div id="ownerWdHistoryBox" style="margin-top:12px;"></div>
     </div>
 
@@ -286,8 +291,8 @@
       <div class="card" style="background:#f8fafc; border-color:#cbd5e1; text-align:center; margin-bottom:0;">
         <h4 style="font-size:1rem; color:var(--primary); margin-bottom:6px;">📞 KundaOne Owner Help Center</h4>
         <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-          <a class="btn btn-success" href="https://wa.me/919876543210?text=%F0%9F%8F%AA%20KundaOne%20Owner%20Help%20Center" target="_blank" rel="noopener noreferrer">💬 WhatsApp Support</a>
-          <a class="btn btn-blue" href="tel:9876543210">📞 Call Support</a>
+          <a class="btn btn-success" href="https://wa.me/919108151310?text=%F0%9F%8F%AA%20KundaOne%20Owner%20Help%20Center" target="_blank" rel="noopener noreferrer">💬 WhatsApp Support</a>
+          <a class="btn btn-blue" href="tel:9108151310">📞 Call Support</a>
         </div>
       </div>
     </div>
@@ -302,6 +307,7 @@
 </div>
 
 <script>
+  const ADMIN_WHATSAPP_NUMBER = "919108151310";
   const RTDB_BASE = "https://hudkoreels-22c3d-default-rtdb.firebaseio.com/kundafresh_rtdb";
   const ORDERS_KEY = "kundafresh_pro_orders_v1";
   const CATALOG_KEY = "kundafresh_pro_catalog_v2";
@@ -312,6 +318,7 @@
   const SOUND_KEY = "kundafresh_shop_sound_enabled";
   const OWNER_PROFILE_KEY = "kundafresh_owner_profile_v1";
   const OWNER_WITHDRAW_KEY = "kundafresh_owner_withdraws_v1";
+  const LEGACY_OWNER_WITHDRAW_KEY = "kundaone_owner_withdraws_v1";
 
   const CAT_LABELS = {
     fish: "Fresh Fish",
@@ -350,6 +357,7 @@
   let currentOwnerTab = "orders";
   let lastOwnerHash = "";
   let seenPendingOrderIds = null;
+  let seenPaidOwnerWdIds = null;
   let audioCtx = null;
 
   function normShopKey(v) { return String(v || "").trim().toLowerCase().replace(/[\s_-]+/g, ""); }
@@ -359,6 +367,11 @@
     if (SERVICE_CATS.includes(cat)) return "Service Charge";
     if (PACKET_CATS.includes(cat)) return "Packet";
     return "500g";
+  }
+
+  function openWhatsAppDirect(text) {
+    const url = `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 
   function isSoundEnabled() {
@@ -491,6 +504,15 @@
     } catch (e) { return null; }
   }
 
+  function normalizeArr(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (typeof val === "object") {
+      return Object.entries(val).map(([k, v]) => (v && typeof v === "object" ? { id: v.id || k, ...v } : null)).filter(Boolean);
+    }
+    return [];
+  }
+
   function mergeArraysById(localArr, cloudArr, idKey = "id") {
     const map = new Map();
     if (Array.isArray(cloudArr)) {
@@ -510,6 +532,51 @@
       });
     }
     return Array.from(map.values());
+  }
+
+  // Admin ನಲ್ಲಿ WD_... ID ಬಂದಾಗ Owner ನಲ್ಲಿ OWD-... ID ಜೊತೆ ಮ್ಯಾಚ್ ಮಾಡಲು Helper
+  function extractWdDestKey(w) {
+    if (!w) return "";
+    const raw = String(w.destSummary || w.upiId || w.upi || w.accountNo || w.details?.upiId || w.details?.accNo || "").toLowerCase();
+    const m = raw.match(/[a-z0-9._-]+@[a-z0-9._-]+/i);
+    if (m) return m[0].trim();
+    return raw.replace(/^(upi|bank)\s*:\s*/i, "").trim();
+  }
+
+  function reconcileOwnerWithdrawsWithCloud(localList, cloudList) {
+    const merged = mergeArraysById(localList, cloudList, "id");
+    const cloudPaidList = normalizeArr(cloudList).filter(x => x && x.status === "Paid");
+
+    return merged.map(item => {
+      if (!item || item.status === "Paid") return item;
+      const itemAmt = Math.round(safeNum(item.amount, 0));
+      const itemDest = extractWdDestKey(item);
+      const itemTime = Date.parse(item.createdAt || item.date || "") || 0;
+
+      const matchedPaid = cloudPaidList.find(cp => {
+        if (cp.id && item.id && String(cp.id) === String(item.id)) return true;
+        const cpAmt = Math.round(safeNum(cp.amount, 0));
+        if (cpAmt !== itemAmt || itemAmt <= 0) return false;
+        const cpDest = extractWdDestKey(cp);
+        if (itemDest && cpDest && itemDest === cpDest) {
+          const cpTime = Date.parse(cp.createdAt || cp.date || "") || 0;
+          if (!itemTime || !cpTime) return true;
+          return Math.abs(cpTime - itemTime) <= 1000 * 60 * 60 * 24;
+        }
+        return false;
+      });
+
+      if (matchedPaid) {
+        return {
+          ...item,
+          status: "Paid",
+          paidAt: matchedPaid.paidAt || new Date().toLocaleString(),
+          walletBalance: 0,
+          paymentMessage: "Payment Success"
+        };
+      }
+      return item;
+    });
   }
 
   function checkAndTriggerNewOrderAlert(ordersList) {
@@ -539,22 +606,67 @@
     }
   }
 
+  function checkAndNotifyPaidWithdraws(wdList) {
+    const paidAll = normalizeArr(wdList).filter(w => w && w.status === "Paid");
+    const paidIds = paidAll.map(w => String(w.id));
+
+    if (seenPaidOwnerWdIds === null) {
+      seenPaidOwnerWdIds = new Set(paidIds);
+      return;
+    }
+
+    const newlyPaid = paidAll.filter(w => !seenPaidOwnerWdIds.has(String(w.id)));
+    seenPaidOwnerWdIds = new Set(paidIds);
+
+    if (newlyPaid.length > 0) {
+      const latest = newlyPaid[0];
+      const banner = document.getElementById("ownerPaymentSuccessBanner");
+      if (banner) {
+        banner.textContent = `✅ Payment Success! ₹${safeNum(latest.amount, 0)} ಪಾವತಿಯಾಗಿದೆ • Wallet Balance: ₹${getOwnerAvailableBalance()} (Click to hide)`;
+        banner.style.display = "block";
+      }
+      toast(`✅ Payment Success! ₹${safeNum(latest.amount, 0)} Paid ಆಗಿದೆ!`);
+    }
+  }
+
   async function pullOwnerCloud(forceRender = false) {
     if (!forceRender && isUserTypingOrEditing()) return;
-    const [orders, catalog, zones, shops, shopStatus, cloudOwnerWd] = await Promise.all([
-      rtdbGet("orders"), rtdbGet("catalog"), rtdbGet("zones"), rtdbGet("shops"), rtdbGet("shop_status"), rtdbGet("owner_withdraws")
+    const [ordersRaw, catalogRaw, zonesRaw, shopsRaw, shopStatus, cloudOwnerWd, cloudAllWd] = await Promise.all([
+      rtdbGet("orders"),
+      rtdbGet("catalog"),
+      rtdbGet("zones"),
+      rtdbGet("shops"),
+      rtdbGet("shop_status"),
+      rtdbGet("owner_withdraws"),
+      rtdbGet("withdraw_requests")
     ]);
-    if (Array.isArray(orders)) {
+    const orders = normalizeArr(ordersRaw);
+    const catalog = normalizeArr(catalogRaw);
+    const zones = normalizeArr(zonesRaw);
+    const shops = normalizeArr(shopsRaw);
+    const combinedCloudWd = [...normalizeArr(cloudOwnerWd), ...normalizeArr(cloudAllWd)];
+
+    if (orders.length) {
       localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
       checkAndTriggerNewOrderAlert(orders);
     }
-    if (Array.isArray(catalog) && catalog.length) localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
-    if (Array.isArray(zones) && zones.length) localStorage.setItem(ZONES_KEY, JSON.stringify(zones));
-    if (Array.isArray(shops) && shops.length) localStorage.setItem(SHOPS_KEY, JSON.stringify(shops));
+    if (catalog.length) localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+    if (zones.length) localStorage.setItem(ZONES_KEY, JSON.stringify(zones));
+    if (shops.length) localStorage.setItem(SHOPS_KEY, JSON.stringify(shops));
     if (shopStatus && typeof shopStatus === "object") localStorage.setItem(SHOP_STATUS_KEY, JSON.stringify(shopStatus));
-    if (Array.isArray(cloudOwnerWd)) localStorage.setItem(OWNER_WITHDRAW_KEY, JSON.stringify(cloudOwnerWd));
 
-    const snap = JSON.stringify({ orders, catalog, zones, shops, shopStatus, cloudOwnerWd, locked: getLockedShopId(), tab: currentOwnerTab });
+    const reconciledWd = reconcileOwnerWithdrawsWithCloud(getOwnerWithdraws(), combinedCloudWd);
+    reconciledWd.forEach(w => {
+      if (w && w.status === "Paid") {
+        w.walletBalance = 0;
+        w.paymentMessage = "Payment Success";
+      }
+    });
+    localStorage.setItem(OWNER_WITHDRAW_KEY, JSON.stringify(reconciledWd));
+    localStorage.setItem(LEGACY_OWNER_WITHDRAW_KEY, JSON.stringify(reconciledWd));
+    checkAndNotifyPaidWithdraws(reconciledWd);
+
+    const snap = JSON.stringify({ orders, catalog, zones, shops, shopStatus, reconciledWd, locked: getLockedShopId(), tab: currentOwnerTab });
     if (forceRender || snap !== lastOwnerHash) {
       lastOwnerHash = snap;
       syncOwnerSessionUI();
@@ -586,7 +698,7 @@
   async function saveCatalog(a, isDelete = false) {
     let finalList = Array.isArray(a) ? a : [];
     if (!isDelete) {
-      const cloudC = await rtdbGet("catalog");
+      const cloudC = normalizeArr(await rtdbGet("catalog"));
       finalList = mergeArraysById(finalList, cloudC, "id");
     }
     localStorage.setItem(CATALOG_KEY, JSON.stringify(finalList));
@@ -594,11 +706,11 @@
   }
 
   function getOrders() {
-    try { const a = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    try { return normalizeArr(JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]")); } catch (e) { return []; }
   }
 
   async function saveOrders(a) {
-    const cloudO = await rtdbGet("orders");
+    const cloudO = normalizeArr(await rtdbGet("orders"));
     const merged = mergeArraysById(a, cloudO, "id");
     localStorage.setItem(ORDERS_KEY, JSON.stringify(merged));
     await rtdbPut("orders", merged);
@@ -653,8 +765,8 @@
     if (!rawId) { toast("ದಯವಿಟ್ಟು ನಿಮ್ಮ Shop ID ನಮೂದಿಸಿ."); return; }
     if (!pin) { toast("ದಯವಿಟ್ಟು Admin ನೀಡಿದ Access PIN ನಮೂದಿಸಿ."); return; }
 
-    const cloudShops = await rtdbGet("shops");
-    if (Array.isArray(cloudShops) && cloudShops.length) {
+    const cloudShops = normalizeArr(await rtdbGet("shops"));
+    if (cloudShops.length) {
       localStorage.setItem(SHOPS_KEY, JSON.stringify(cloudShops));
     }
 
@@ -669,6 +781,7 @@
     document.getElementById("loginShopIdInput").value = "";
     document.getElementById("loginShopPinInput").value = "";
     seenPendingOrderIds = null;
+    seenPaidOwnerWdIds = null;
     loadOwnerProfileIntoForm();
     syncOwnerSessionUI();
     toast(`${foundShop.name || exactShopId} ಲಾಗಿನ್ ಆಗಿದೆ!`);
@@ -754,6 +867,7 @@
     loadOwnerProfileIntoForm();
     switchOwnerMenuTab(tab);
     document.getElementById("ownerMenuModal").classList.add("open");
+    pullOwnerCloud(true);
   }
 
   function closeOwnerMenuModal() { document.getElementById("ownerMenuModal").classList.remove("open"); }
@@ -790,7 +904,11 @@
   }
 
   function getOwnerWithdraws() {
-    try { const a = JSON.parse(localStorage.getItem(OWNER_WITHDRAW_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    try {
+      const a = normalizeArr(JSON.parse(localStorage.getItem(OWNER_WITHDRAW_KEY) || "[]"));
+      const b = normalizeArr(JSON.parse(localStorage.getItem(LEGACY_OWNER_WITHDRAW_KEY) || "[]"));
+      return mergeArraysById(a, b, "id");
+    } catch (e) { return []; }
   }
 
   function getOwnerTotalEarned() {
@@ -804,16 +922,20 @@
   }
 
   function getOwnerWithdrawStats() {
-    const lockedId = getLockedShopId();
     let pending = 0, paid = 0;
     getOwnerWithdraws().forEach(w => {
       if (!w || w.status === "Rejected") return;
-      if (lockedId && w.shopId && normShopKey(w.shopId) !== normShopKey(lockedId)) return;
       const amt = Math.max(0, safeNum(w.amount, 0));
       if (w.status === "Paid") paid += amt;
       else pending += amt;
     });
     return { pending, paid };
+  }
+
+  function getOwnerAvailableBalance() {
+    const earned = getOwnerTotalEarned();
+    const { pending, paid } = getOwnerWithdrawStats();
+    return Math.max(0, earned - pending - paid);
   }
 
   function toggleOwnWdFields() {
@@ -829,23 +951,30 @@
 
     document.getElementById("ownerAvailBalDisplay").textContent = "₹" + avail;
     document.getElementById("ownerWdSubInfo").textContent = `Total Earned: ₹${earned} • Pending: ₹${pending} • Paid: ₹${paid}`;
+    if (document.getElementById("sTotalEarnings")) {
+      document.getElementById("sTotalEarnings").textContent = "₹" + avail;
+    }
 
-    const lockedId = getLockedShopId();
-    const mine = getOwnerWithdraws().filter(w => w && (!lockedId || !w.shopId || normShopKey(w.shopId) === normShopKey(lockedId)));
+    const mine = getOwnerWithdraws();
     const hBox = document.getElementById("ownerWdHistoryBox");
     if (!mine.length) {
       hBox.innerHTML = "<small style='color:var(--muted);'>ಇನ್ನೂ ಯಾವುದೇ Withdrawal ರಿಕ್ವೆಸ್ಟ್ ಇಲ್ಲ.</small>";
     } else {
       hBox.innerHTML = mine.map(w => {
         const st = w.status || "Pending";
-        const cls = st === "Paid" ? "ok" : st === "Rejected" ? "bad" : "warn";
+        const isPaid = st === "Paid";
+        const cls = isPaid ? "ok" : st === "Rejected" ? "bad" : "warn";
+        const statusLabel = isPaid ? "Payment Success (Paid)" : st;
         return `
           <div class="order-card">
             <div class="row-flex">
               <b>₹${safeNum(w.amount, 0)} • ${esc(w.method || "UPI")}</b>
-              <span class="pill ${cls}">${esc(st)}</span>
+              <span class="pill ${cls}">${esc(statusLabel)}</span>
             </div>
-            <small style="color:var(--muted); display:block; margin-top:3px;">${esc(w.destSummary || "")} • ${esc(w.createdAt || "")}</small>
+            <small style="color:var(--muted); display:block; margin-top:3px;">
+              ${esc(w.destSummary || "")} • ${esc(w.createdAt || "")} ${w.paidAt ? `• Paid: ${esc(w.paidAt)}` : ""}
+            </small>
+            ${isPaid ? `<small style="color:#166534; font-weight:800; display:block; margin-top:3px;">✅ Payment Success — Wallet Balance: ₹${avail}</small>` : ""}
           </div>
         `;
       }).join("");
@@ -882,10 +1011,11 @@
 
     const prof = getOwnerProfile();
     const meta = getShopMeta(lockedId);
-    const cloudList = Array.isArray(await rtdbGet("owner_withdraws")) ? await rtdbGet("owner_withdraws") : getOwnerWithdraws();
-    const list = Array.isArray(cloudList) ? [...cloudList] : [];
+    const wdId = "OWD-" + Math.floor(1000 + Math.random() * 9000);
+    const cloudList = normalizeArr(await rtdbGet("owner_withdraws"));
+    const list = mergeArraysById(getOwnerWithdraws(), cloudList, "id");
     list.unshift({
-      id: "OWD-" + Math.floor(1000 + Math.random() * 9000),
+      id: wdId,
       shopId: meta.shopId,
       shopName: meta.shopName,
       ownerName: prof.name || meta.shopName,
@@ -898,15 +1028,20 @@
       createdAt: new Date().toLocaleString()
     });
     localStorage.setItem(OWNER_WITHDRAW_KEY, JSON.stringify(list));
+    localStorage.setItem(LEGACY_OWNER_WITHDRAW_KEY, JSON.stringify(list));
     await rtdbPut("owner_withdraws", list);
     document.getElementById("ownWdAmount").value = "";
     renderOwnerWithdrawPanel();
-    toast(`₹${amt} Withdrawal ವಿನಂತಿ ಸಲ್ಲಿಕೆಯಾಗಿದೆ!`);
+
+    const waText = `ನಮಸ್ಕಾರ, KundaOne Shop Owner Withdraw ವಿನಂತಿ:\nID: ${wdId}\nShop: ${meta.shopName} (${meta.shopId})\nOwner: ${prof.name || "-"} (${prof.phone || "-"})\nಮೊತ್ತ: ₹${amt}\nವಿಧಾನ: ${destSummary}`;
+    toast(`₹${amt} — WhatsApp ತೆರೆಯಲಾಗುತ್ತಿದೆ!`);
+    openWhatsAppDirect(waText);
   }
 
   function logoutOwnerShop() {
     localStorage.removeItem(LOCKED_SHOP_KEY);
     seenPendingOrderIds = null;
+    seenPaidOwnerWdIds = null;
     closeOwnerMenuModal();
     syncOwnerSessionUI();
     toast("Shop ನಿಂದ Login Out ಆಗಿದೆ.");
@@ -1117,12 +1252,12 @@
     if (pendingCount === 0) stopVisualAlert();
 
     const todayEarnings = todayEarningsList.reduce((s, o) => s + getOrderShopAmount(o, meta), 0);
-    const totalEarnings = earningOrders.reduce((s, o) => s + getOrderShopAmount(o, meta), 0);
+    const availWalletBal = getOwnerAvailableBalance();
 
     document.getElementById("sTodayOrders").textContent = String(todayOrdersList.length);
     document.getElementById("sTodayEarnings").textContent = "₹" + todayEarnings;
     document.getElementById("sPendingCount").textContent = String(pendingCount);
-    document.getElementById("sTotalEarnings").textContent = "₹" + totalEarnings;
+    document.getElementById("sTotalEarnings").textContent = "₹" + availWalletBal;
 
     const q = (document.getElementById("ownerOrderSearch")?.value || "").trim().toLowerCase();
     const filteredOrders = shopOrders.filter(o =>
@@ -1216,7 +1351,7 @@
   loadOwnerProfileIntoForm();
   syncOwnerSessionUI();
   pullOwnerCloud(true);
-  setInterval(() => pullOwnerCloud(false), 5000);
+  setInterval(() => pullOwnerCloud(false), 4000);
 </script>
 </body>
 </html>
