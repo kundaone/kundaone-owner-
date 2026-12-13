@@ -308,17 +308,20 @@
 
 <script>
   const ADMIN_WHATSAPP_NUMBER = "919108151310";
-  const RTDB_BASE = "https://hudkoreels-22c3d-default-rtdb.firebaseio.com/kundafresh_rtdb";
-  const ORDERS_KEY = "kundafresh_pro_orders_v1";
-  const CATALOG_KEY = "kundafresh_pro_catalog_v2";
-  const ZONES_KEY = "kundafresh_master_zones_v1";
-  const SHOPS_KEY = "kundafresh_master_shops_v1";
-  const SHOP_STATUS_KEY = "kundafresh_shop_status_v1";
-  const LOCKED_SHOP_KEY = "kundafresh_locked_shop_id";
-  const SOUND_KEY = "kundafresh_shop_sound_enabled";
-  const OWNER_PROFILE_KEY = "kundafresh_owner_profile_v1";
-  const OWNER_WITHDRAW_KEY = "kundafresh_owner_withdraws_v1";
-  const LEGACY_OWNER_WITHDRAW_KEY = "kundaone_owner_withdraws_v1";
+  // Unified Firebase RTDB Base synced with Admin, User & Delivery Boy apps
+  const RTDB_BASE = "https://kundaone-6c532-default-rtdb.firebaseio.com/kundafresh_rtdb";
+
+  const ORDERS_KEY = "kundaone_pro_orders_v1";
+  const CATALOG_KEY = "kundaone_pro_catalog_v2";
+  const ITEMS_KEY = "kundaone_master_items_v1";
+  const ZONES_KEY = "kundaone_master_zones_v1";
+  const SHOPS_KEY = "kundaone_master_shops_v1";
+  const SHOP_STATUS_KEY = "kundaone_shop_status_v1";
+  const LOCKED_SHOP_KEY = "kundaone_locked_shop_id";
+  const SOUND_KEY = "kundaone_shop_sound_enabled";
+  const OWNER_PROFILE_KEY = "kundaone_owner_profile_v1";
+  const OWNER_WITHDRAW_KEY = "kundaone_owner_withdraws_v1";
+  const LEGACY_OWNER_WITHDRAW_KEY = "kundafresh_owner_withdraws_v1";
 
   const CAT_LABELS = {
     fish: "Fresh Fish",
@@ -331,7 +334,8 @@
     electric: "Electric Work",
     plumbing: "Plumbing Work",
     climber: "Tree Climber",
-    grass_cutting: "Grass Cutting"
+    grass_cutting: "Grass Cutting",
+    bus: "Bus Info"
   };
 
   const PACKET_CATS = ["dairy", "home_products"];
@@ -347,11 +351,11 @@
   ];
 
   const DEFAULT_CATALOG = [
-    { id: "z1_f1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಬಂಗುಡೆ (Bangude)", pricePer500g: 120, inStock: true, img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=300&q=75" },
-    { id: "z1_f2", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಅಂಜಲ್ (Anjal / Seer)", pricePer500g: 480, inStock: true, img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=300&q=75" },
-    { id: "z1_e1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYAELEC01", shopName: "Jayalakshmi Electric", cat: "electric", name: "Switch Board & Wiring Repair", pricePer500g: 250, inStock: true, img: "" },
-    { id: "z1_p1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYAPLUMB01", shopName: "Jayalakshmi Plumbing", cat: "plumbing", name: "Tap & Pipe Leak Service", pricePer500g: 200, inStock: true, img: "" },
-    { id: "z1_c1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "SHOP_CHICKEN_Z1", shopName: "Chicken - Zone 1", cat: "chicken", name: "ಬ್ರಾಯ್ಲರ್ ಚಿಕನ್ (Broiler)", pricePer500g: 115, inStock: true, img: "https://images.unsplash.com/photo-1604503468506-a8da13d82571?auto=format&fit=crop&w=300&q=75" }
+    { id: "z1_f1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಬಂಗುಡೆ (Bangude)", price: 120, pricePer500g: 120, unit: "500g", inStock: true, available: true, img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=300&q=75" },
+    { id: "z1_f2", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಅಂಜಲ್ (Anjal / Seer)", price: 480, pricePer500g: 480, unit: "500g", inStock: true, available: true, img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=300&q=75" },
+    { id: "z1_e1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYAELEC01", shopName: "Jayalakshmi Electric", cat: "electric", name: "Fan Fitting", price: 150, pricePer500g: 150, unit: "1 Service", inStock: true, available: true, img: "" },
+    { id: "z1_p1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYAPLUMB01", shopName: "Jayalakshmi Plumbing", cat: "plumbing", name: "Tap & Wash Basin Fitting", price: 180, pricePer500g: 180, unit: "1 Service", inStock: true, available: true, img: "" },
+    { id: "z1_c1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "SHOP_CHICKEN_Z1", shopName: "Chicken - Zone 1", cat: "chicken", name: "ಬ್ರಾಯ್ಲರ್ ಚಿಕನ್ (Broiler)", price: 115, pricePer500g: 115, unit: "500g", inStock: true, available: true, img: "https://images.unsplash.com/photo-1604503468506-a8da13d82571?auto=format&fit=crop&w=300&q=75" }
   ];
 
   let currentOwnerTab = "orders";
@@ -364,9 +368,22 @@
   function normText(v) { return String(v || "").trim().toLowerCase(); }
   function getCategoryLabel(cat) { return CAT_LABELS[cat] || String(cat || "Fresh Fish"); }
   function getUnitRateText(cat) {
-    if (SERVICE_CATS.includes(cat)) return "Service Charge";
-    if (PACKET_CATS.includes(cat)) return "Packet";
+    if (SERVICE_CATS.includes(cat)) return "1 Service";
+    if (PACKET_CATS.includes(cat)) return "1 Packet";
     return "500g";
+  }
+
+  function normalizeCatalogItem(it) {
+    const basePrice = safeNum(it.pricePer500g ?? it.price, 0);
+    const isAvail = it.inStock !== false && it.available !== false;
+    return {
+      ...it,
+      price: basePrice,
+      pricePer500g: basePrice,
+      unit: it.unit || getUnitRateText(it.cat),
+      inStock: isAvail,
+      available: isAvail
+    };
   }
 
   function openWhatsAppDirect(text) {
@@ -500,7 +517,8 @@
       const res = await fetch(`${RTDB_BASE}/${path}.json`, { signal: controller.signal });
       clearTimeout(timer);
       if (!res.ok) return null;
-      return await res.json();
+      const d = await res.json();
+      return d && !d.error ? d : null;
     } catch (e) { return null; }
   }
 
@@ -518,7 +536,7 @@
     if (Array.isArray(cloudArr)) {
       cloudArr.forEach(item => {
         if (item && typeof item === "object") {
-          const k = item[idKey] || JSON.stringify(item);
+          const k = String(item[idKey] || JSON.stringify(item));
           map.set(k, item);
         }
       });
@@ -526,7 +544,7 @@
     if (Array.isArray(localArr)) {
       localArr.forEach(item => {
         if (item && typeof item === "object") {
-          const k = item[idKey] || JSON.stringify(item);
+          const k = String(item[idKey] || JSON.stringify(item));
           map.set(k, { ...(map.get(k) || {}), ...item });
         }
       });
@@ -534,7 +552,6 @@
     return Array.from(map.values());
   }
 
-  // Admin ನಲ್ಲಿ WD_... ID ಬಂದಾಗ Owner ನಲ್ಲಿ OWD-... ID ಜೊತೆ ಮ್ಯಾಚ್ ಮಾಡಲು Helper
   function extractWdDestKey(w) {
     if (!w) return "";
     const raw = String(w.destSummary || w.upiId || w.upi || w.accountNo || w.details?.upiId || w.details?.accNo || "").toLowerCase();
@@ -631,26 +648,41 @@
 
   async function pullOwnerCloud(forceRender = false) {
     if (!forceRender && isUserTypingOrEditing()) return;
-    const [ordersRaw, catalogRaw, zonesRaw, shopsRaw, shopStatus, cloudOwnerWd, cloudAllWd] = await Promise.all([
+    const [ordersRaw, catalogRaw, itemsRaw, zonesRaw, shopsRaw, shopStatus, cloudOwnerWd] = await Promise.all([
       rtdbGet("orders"),
       rtdbGet("catalog"),
+      rtdbGet("items"),
       rtdbGet("zones"),
       rtdbGet("shops"),
       rtdbGet("shop_status"),
-      rtdbGet("owner_withdraws"),
-      rtdbGet("withdraw_requests")
+      rtdbGet("owner_withdraws")
     ]);
     const orders = normalizeArr(ordersRaw);
     const catalog = normalizeArr(catalogRaw);
+    const adminItems = normalizeArr(itemsRaw);
     const zones = normalizeArr(zonesRaw);
     const shops = normalizeArr(shopsRaw);
-    const combinedCloudWd = [...normalizeArr(cloudOwnerWd), ...normalizeArr(cloudAllWd)];
+    const combinedCloudWd = normalizeArr(cloudOwnerWd);
 
     if (orders.length) {
       localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
       checkAndTriggerNewOrderAlert(orders);
     }
-    if (catalog.length) localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+
+    // Merge both catalog & admin items
+    const mergedCatalog = [];
+    catalog.forEach(it => mergedCatalog.push(normalizeCatalogItem(it)));
+    adminItems.forEach(it => {
+      const norm = normalizeCatalogItem(it);
+      const idx = mergedCatalog.findIndex(x => String(x.id) === String(norm.id));
+      if (idx >= 0) mergedCatalog[idx] = { ...mergedCatalog[idx], ...norm };
+      else mergedCatalog.unshift(norm);
+    });
+    if (mergedCatalog.length) {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(mergedCatalog));
+      localStorage.setItem(ITEMS_KEY, JSON.stringify(mergedCatalog));
+    }
+
     if (zones.length) localStorage.setItem(ZONES_KEY, JSON.stringify(zones));
     if (shops.length) localStorage.setItem(SHOPS_KEY, JSON.stringify(shops));
     if (shopStatus && typeof shopStatus === "object") localStorage.setItem(SHOP_STATUS_KEY, JSON.stringify(shopStatus));
@@ -666,7 +698,7 @@
     localStorage.setItem(LEGACY_OWNER_WITHDRAW_KEY, JSON.stringify(reconciledWd));
     checkAndNotifyPaidWithdraws(reconciledWd);
 
-    const snap = JSON.stringify({ orders, catalog, zones, shops, shopStatus, reconciledWd, locked: getLockedShopId(), tab: currentOwnerTab });
+    const snap = JSON.stringify({ orders, mergedCatalog, zones, shops, shopStatus, reconciledWd, locked: getLockedShopId(), tab: currentOwnerTab });
     if (forceRender || snap !== lastOwnerHash) {
       lastOwnerHash = snap;
       syncOwnerSessionUI();
@@ -690,19 +722,30 @@
   }
 
   function getCatalog() {
-    const raw = localStorage.getItem(CATALOG_KEY);
-    if (!raw) { localStorage.setItem(CATALOG_KEY, JSON.stringify(DEFAULT_CATALOG)); return [...DEFAULT_CATALOG]; }
-    try { const a = JSON.parse(raw); return Array.isArray(a) ? a : [...DEFAULT_CATALOG]; } catch (e) { return [...DEFAULT_CATALOG]; }
+    const raw = localStorage.getItem(CATALOG_KEY) || localStorage.getItem(ITEMS_KEY);
+    if (!raw) {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(DEFAULT_CATALOG));
+      localStorage.setItem(ITEMS_KEY, JSON.stringify(DEFAULT_CATALOG));
+      return [...DEFAULT_CATALOG];
+    }
+    try {
+      const a = normalizeArr(JSON.parse(raw)).map(normalizeCatalogItem);
+      return a.length ? a : [...DEFAULT_CATALOG];
+    } catch (e) { return [...DEFAULT_CATALOG]; }
   }
 
   async function saveCatalog(a, isDelete = false) {
-    let finalList = Array.isArray(a) ? a : [];
+    let finalList = (Array.isArray(a) ? a : []).map(normalizeCatalogItem);
     if (!isDelete) {
-      const cloudC = normalizeArr(await rtdbGet("catalog"));
+      const cloudC = normalizeArr(await rtdbGet("catalog")).map(normalizeCatalogItem);
       finalList = mergeArraysById(finalList, cloudC, "id");
     }
     localStorage.setItem(CATALOG_KEY, JSON.stringify(finalList));
-    await rtdbPut("catalog", finalList);
+    localStorage.setItem(ITEMS_KEY, JSON.stringify(finalList));
+    await Promise.all([
+      rtdbPut("catalog", finalList),
+      rtdbPut("items", finalList)
+    ]);
   }
 
   function getOrders() {
@@ -784,6 +827,7 @@
     seenPaidOwnerWdIds = null;
     loadOwnerProfileIntoForm();
     syncOwnerSessionUI();
+    pullOwnerCloud(true);
     toast(`${foundShop.name || exactShopId} ಲಾಗಿನ್ ಆಗಿದೆ!`);
   }
 
@@ -825,9 +869,12 @@
     const metaSidNorm = normShopKey(meta.shopId);
     if (itemSidNorm && metaSidNorm && itemSidNorm === metaSidNorm) return true;
     if (item.shopName && meta.shopName && normText(item.shopName) === normText(meta.shopName)) return true;
-    const sameZone = !item.zone || normText(item.zone) === normText(meta.zone);
-    const sameCat = normText(item.cat) === normText(meta.cat);
-    return sameZone && sameCat;
+    if (!itemSidNorm) {
+      const sameZone = !item.zone || normText(item.zone) === normText(meta.zone);
+      const sameCat = normText(item.cat) === normText(meta.cat);
+      return sameZone && sameCat;
+    }
+    return false;
   }
 
   function getOwnerProfile() {
@@ -917,14 +964,17 @@
     const meta = getShopMeta(lockedId);
     return getOrders()
       .filter(Boolean)
-      .filter(o => belongsToLockedShop(o, meta) && !["Pending", "Rejected by Shop"].includes(o.status))
+      .filter(o => belongsToLockedShop(o, meta) && !["Pending", "Rejected by Shop", "Cancelled"].includes(o.status))
       .reduce((s, o) => s + getOrderShopAmount(o, meta), 0);
   }
 
   function getOwnerWithdrawStats() {
+    const lockedId = getLockedShopId();
+    const meta = lockedId ? getShopMeta(lockedId) : null;
     let pending = 0, paid = 0;
     getOwnerWithdraws().forEach(w => {
       if (!w || w.status === "Rejected") return;
+      if (meta && w.shopId && normShopKey(w.shopId) !== normShopKey(meta.shopId)) return;
       const amt = Math.max(0, safeNum(w.amount, 0));
       if (w.status === "Paid") paid += amt;
       else pending += amt;
@@ -945,6 +995,8 @@
   }
 
   function renderOwnerWithdrawPanel() {
+    const lockedId = getLockedShopId();
+    const meta = lockedId ? getShopMeta(lockedId) : null;
     const earned = getOwnerTotalEarned();
     const { pending, paid } = getOwnerWithdrawStats();
     const avail = Math.max(0, earned - pending - paid);
@@ -955,7 +1007,7 @@
       document.getElementById("sTotalEarnings").textContent = "₹" + avail;
     }
 
-    const mine = getOwnerWithdraws();
+    const mine = getOwnerWithdraws().filter(w => !meta || !w.shopId || normShopKey(w.shopId) === normShopKey(meta.shopId));
     const hBox = document.getElementById("ownerWdHistoryBox");
     if (!mine.length) {
       hBox.innerHTML = "<small style='color:var(--muted);'>ಇನ್ನೂ ಯಾವುದೇ Withdrawal ರಿಕ್ವೆಸ್ಟ್ ಇಲ್ಲ.</small>";
@@ -1099,6 +1151,9 @@
   function belongsToLockedShop(o, meta) {
     if (!o) return false;
     const items = Array.isArray(o.items) ? o.items : [];
+    const matchingShopItems = items.filter(i => i && i.shopId && normShopKey(i.shopId) === normShopKey(meta.shopId));
+    if (matchingShopItems.length > 0) return true;
+
     const itemCats = items.map(i => i && i.cat).filter(Boolean);
     if (o.zone && normText(o.zone) !== normText(meta.zone)) return false;
     if (itemCats.length) return itemCats.includes(meta.cat);
@@ -1107,11 +1162,15 @@
 
   function getOrderShopAmount(o, meta) {
     const items = Array.isArray(o.items) ? o.items : [];
+    const byShopId = items.filter(i => i && i.shopId && normShopKey(i.shopId) === normShopKey(meta.shopId));
+    if (byShopId.length > 0 && byShopId.length < items.length) {
+      return byShopId.reduce((s, i) => s + Math.max(0, safeNum(i.price, 0)), 0);
+    }
     const matching = items.filter(i => i && (!i.cat || i.cat === meta.cat));
     if (matching.length && matching.length < items.length) {
       return matching.reduce((s, i) => s + Math.max(0, safeNum(i.price, 0)), 0);
     }
-    return Math.max(0, safeNum(o.total, 0));
+    return Math.max(0, safeNum(o.itemTotal ?? o.total, 0));
   }
 
   function isTodayOrder(o) {
@@ -1139,17 +1198,20 @@
     }
 
     const items = getCatalog();
-    items.unshift({
+    items.unshift(normalizeCatalogItem({
       id: "shop_" + meta.cat + "_" + Date.now(),
       zone: meta.zone,
       shopId: meta.shopId,
       shopName: meta.shopName,
       cat: meta.cat,
       name,
+      price: Math.round(price),
       pricePer500g: Math.round(price),
+      unit: getUnitRateText(meta.cat),
       inStock: true,
+      available: true,
       img
-    });
+    }));
     await saveCatalog(items, false);
     document.getElementById("newItemName").value = "";
     document.getElementById("newItemPrice").value = "";
@@ -1165,8 +1227,9 @@
     const lockedId = getLockedShopId();
     const meta = lockedId ? getShopMeta(lockedId) : null;
     const items = getCatalog();
-    const it = items.find(x => x && x.id === id);
+    const it = items.find(x => x && String(x.id) === String(id));
     if (!it) return;
+    it.price = Math.round(p);
     it.pricePer500g = Math.round(p);
     if (meta) { it.shopId = meta.shopId; it.shopName = meta.shopName; }
     await saveCatalog(items, false);
@@ -1179,9 +1242,11 @@
     const lockedId = getLockedShopId();
     const meta = lockedId ? getShopMeta(lockedId) : null;
     const items = getCatalog();
-    const it = items.find(x => x && x.id === id);
+    const it = items.find(x => x && String(x.id) === String(id));
     if (!it) return;
-    it.inStock = it.inStock === false ? true : false;
+    const nextState = it.inStock === false || it.available === false ? true : false;
+    it.inStock = nextState;
+    it.available = nextState;
     if (meta) { it.shopId = meta.shopId; it.shopName = meta.shopName; }
     await saveCatalog(items, false);
     renderOwnerView();
@@ -1191,7 +1256,7 @@
   async function deleteShopItem(id) {
     unlockAudioContext();
     if (!confirm("ಈ ಐಟಂ ತೆಗೆದುಹಾಕಬೇಕೇ?")) return;
-    await saveCatalog(getCatalog().filter(x => x && x.id !== id), true);
+    await saveCatalog(getCatalog().filter(x => x && String(x.id) !== String(id)), true);
     renderOwnerView();
     toast("ಐಟಂ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.");
   }
@@ -1243,8 +1308,8 @@
 
     const allOrders = getOrders().filter(Boolean);
     const shopOrders = allOrders.filter(o => belongsToLockedShop(o, meta));
-    const validOrders = shopOrders.filter(o => o.status !== "Rejected by Shop");
-    const earningOrders = shopOrders.filter(o => !["Pending", "Rejected by Shop"].includes(o.status));
+    const validOrders = shopOrders.filter(o => o.status !== "Rejected by Shop" && o.status !== "Cancelled");
+    const earningOrders = shopOrders.filter(o => !["Pending", "Rejected by Shop", "Cancelled"].includes(o.status));
     const todayOrdersList = validOrders.filter(isTodayOrder);
     const todayEarningsList = earningOrders.filter(isTodayOrder);
 
@@ -1284,11 +1349,11 @@
             </div>
             <div style="margin-top:4px;"><b>ಗ್ರಾಹಕ:</b> ${esc(o.name)}</div>
             <small style="color:var(--muted); display:block;">📍 ${esc(o.addr)} (${esc(o.zone)}) • ${esc(payInfo)}${esc(cpnInfo)}${o.assignedRider ? ` • Rider: ${esc(o.assignedRider)}` : ""}</small>
-            <div style="margin-top:5px;">${matchingItems.map(i => `${esc(i.name)} (${esc(i.cut)}) ×${safeNum(i.qty, 1)}`).join(", ")}</div>
+            <div style="margin-top:5px;">${matchingItems.map(i => `${esc(i.name)} (${esc(i.cut || i.wt || "")}) ×${safeNum(i.qty, 1)}`).join(", ")}</div>
             ${o.note ? `<div class="order-note">📝 Note: ${esc(o.note)}</div>` : ""}
             <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
               ${o.status === "Pending" ? `<button type="button" class="btn btn-sm btn-success" onclick="acceptShopOrder('${esc(o.id)}')">✓ Accept</button>` : ""}
-              ${!["Ready for Pickup", "Out for Delivery", "Delivered", "Rejected by Shop"].includes(o.status) ? `<button type="button" class="btn btn-sm btn-blue" onclick="markReadyForPickup('${esc(o.id)}')">📦 Ready for Pickup</button>` : ""}
+              ${!["Ready for Pickup", "Out for Delivery", "Delivered", "Rejected by Shop", "Cancelled"].includes(o.status) ? `<button type="button" class="btn btn-sm btn-blue" onclick="markReadyForPickup('${esc(o.id)}')">📦 Ready for Pickup</button>` : ""}
               ${canModify ? `<button type="button" class="btn btn-sm btn-danger" onclick="rejectShopOrder('${esc(o.id)}')">✕ Reject</button>` : ""}
             </div>
           </div>
@@ -1303,7 +1368,7 @@
       iBox.innerHTML = `<p style='color:var(--muted); margin-top:8px;'>ನಿಮ್ಮ ${meta.catLabel} ಶಾಪ್ (${meta.zone}) ನಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ಐಟಂ ಇಲ್ಲ. ಮೇಲೆ + Add ಮಾಡಿ.</p>`;
     } else {
       iBox.innerHTML = myItems.map(it => {
-        const inStock = it.inStock !== false;
+        const inStock = it.inStock !== false && it.available !== false;
         return `
           <div class="item-row row-flex ${inStock ? "" : "out-of-stock"}">
             <div>
@@ -1313,7 +1378,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span style="font-size:0.78rem; font-weight:700;">${esc(unitText)}: ₹</span>
-              <input type="number" min="1" value="${safeNum(it.pricePer500g, 0)}" style="width:74px; padding:5px 7px;" onchange="updateShopItemPrice('${esc(it.id)}', this.value)">
+              <input type="number" min="1" value="${safeNum(it.pricePer500g ?? it.price, 0)}" style="width:74px; padding:5px 7px;" onchange="updateShopItemPrice('${esc(it.id)}', this.value)">
               <button type="button" class="btn btn-sm ${inStock ? "btn-danger" : "btn-success"}" onclick="toggleShopItemStock('${esc(it.id)}')">
                 ${inStock ? "Stock ಇಲ್ಲ" : "Stock ಇದೆ"}
               </button>
