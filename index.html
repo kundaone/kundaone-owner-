@@ -92,7 +92,7 @@
       </div>
       <div>
         <h1>Kunda<span>One</span> Shop Pro</h1>
-        <small id="hdrSub">Everything You Need. One App. • Shop Owner Portal</small>
+        <small id="hdrSub">Everything You Need. One App. • Auto-Assign Rider ON</small>
       </div>
     </div>
     <div class="hdr-actions">
@@ -113,7 +113,7 @@
   </div>
 
   <div id="newOrderAlertBanner" class="alert-ring-banner" onclick="stopVisualAlert()">
-    🚨 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ! ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ Accept ಮಾಡಿ. (Stop Alert)
+    🚨 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ! 1-ನಿಮಿಷದ Alert ಸಕ್ರಿಯವಾಗಿದೆ — ಆರ್ಡರ್ Accept ಮಾಡಿ ಅಥವಾ Stop ಮಾಡಲು ಇಲ್ಲಿ ಒತ್ತಿ.
   </div>
 
   <div id="shopLoginCard" class="card">
@@ -308,7 +308,6 @@
 
 <script>
   const ADMIN_WHATSAPP_NUMBER = "919108151310";
-  // Unified Firebase RTDB Base synced with Admin, User & Delivery Boy apps
   const RTDB_BASE = "https://kundaone-6c532-default-rtdb.firebaseio.com/kundafresh_rtdb";
 
   const ORDERS_KEY = "kundaone_pro_orders_v1";
@@ -316,6 +315,7 @@
   const ITEMS_KEY = "kundaone_master_items_v1";
   const ZONES_KEY = "kundaone_master_zones_v1";
   const SHOPS_KEY = "kundaone_master_shops_v1";
+  const RIDERS_KEY = "kundaone_master_riders_v1";
   const SHOP_STATUS_KEY = "kundaone_shop_status_v1";
   const LOCKED_SHOP_KEY = "kundaone_locked_shop_id";
   const SOUND_KEY = "kundaone_shop_sound_enabled";
@@ -350,6 +350,12 @@
     { shopId: "SHOP_FISH_Z2", name: "Fresh Fish - Zone 2", cat: "fish", zone: "Kundapura - Koteshwara - Tekkatte", pin: "8319" }
   ];
 
+  const DEFAULT_RIDERS = [
+    { id: "RIDER_1", code: "KO-R01", pin: "1111", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", verified: true, blocked: false, dutyStatus: "ON_DUTY", dutyOnline: true },
+    { id: "RIDER_2", code: "KO-R02", pin: "2222", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", verified: true, blocked: false, dutyStatus: "ON_DUTY", dutyOnline: true },
+    { id: "RIDER_3", code: "KO-R03", pin: "3333", zone: "Kundapura - Koteshwara - Tekkatte", verified: true, blocked: false, dutyStatus: "ON_DUTY", dutyOnline: true }
+  ];
+
   const DEFAULT_CATALOG = [
     { id: "z1_f1", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಬಂಗುಡೆ (Bangude)", price: 120, pricePer500g: 120, unit: "500g", inStock: true, available: true, img: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=300&q=75" },
     { id: "z1_f2", zone: "Bagvadi - Hemmadi - Noojadi - Haklady", shopId: "JAYA09", shopName: "Jayalakshmi Fresh Fish", cat: "fish", name: "ಅಂಜಲ್ (Anjal / Seer)", price: 480, pricePer500g: 480, unit: "500g", inStock: true, available: true, img: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=300&q=75" },
@@ -363,6 +369,8 @@
   let seenPendingOrderIds = null;
   let seenPaidOwnerWdIds = null;
   let audioCtx = null;
+  let ownerAlertLoopTimer = null;
+  let ownerAlertAutoStopTimer = null;
 
   function normShopKey(v) { return String(v || "").trim().toLowerCase().replace(/[\s_-]+/g, ""); }
   function normText(v) { return String(v || "").trim().toLowerCase(); }
@@ -384,6 +392,51 @@
       inStock: isAvail,
       available: isAvail
     };
+  }
+
+  function getRiders() {
+    const raw = localStorage.getItem(RIDERS_KEY);
+    if (!raw) { localStorage.setItem(RIDERS_KEY, JSON.stringify(DEFAULT_RIDERS)); return [...DEFAULT_RIDERS]; }
+    try { const a = normalizeArr(JSON.parse(raw)); return a.length ? a : [...DEFAULT_RIDERS]; } catch (e) { return [...DEFAULT_RIDERS]; }
+  }
+
+  function pickAutoRiderForOrder(order, currentOrdersList = null) {
+    if (order && order.assignedRider && order.manualRiderOverride === true) {
+      return order.assignedRider;
+    }
+    const riders = getRiders().filter(r => r && !r.blocked);
+    const allOrders = Array.isArray(currentOrdersList) ? currentOrdersList : getOrders();
+
+    const activeOnDuty = riders.filter(r => r.dutyStatus !== "OFFLINE" && r.dutyOnline !== false);
+    const pool = activeOnDuty.length ? activeOnDuty : riders;
+
+    if (!pool.length) {
+      return (order && order.zone && normText(order.zone).includes("kundapura")) ? "RIDER_3" : "RIDER_1";
+    }
+
+    let zonePool = pool;
+    if (order && order.zone) {
+      const zMatches = pool.filter(r => r.zone && normText(r.zone) === normText(order.zone));
+      if (zMatches.length) zonePool = zMatches;
+    }
+
+    let bestRider = zonePool[0];
+    let minActiveLoad = Infinity;
+    zonePool.forEach(r => {
+      const rid = r.id;
+      const code = r.code;
+      const load = allOrders.filter(o =>
+        o &&
+        !["Delivered", "Cancelled", "Rejected by Shop"].includes(o.status) &&
+        (normShopKey(o.assignedRider) === normShopKey(rid) || (code && normShopKey(o.assignedRider) === normShopKey(code)))
+      ).length;
+      if (load < minActiveLoad) {
+        minActiveLoad = load;
+        bestRider = r;
+      }
+    });
+
+    return bestRider ? bestRider.id : "RIDER_1";
   }
 
   function openWhatsAppDirect(text) {
@@ -413,7 +466,21 @@
     } catch (e) {}
   }
 
-  function playBigSirenAlert(repeats = 3) {
+  function stopNewOrderAlert() {
+    if (ownerAlertLoopTimer) {
+      clearInterval(ownerAlertLoopTimer);
+      ownerAlertLoopTimer = null;
+    }
+    if (ownerAlertAutoStopTimer) {
+      clearTimeout(ownerAlertAutoStopTimer);
+      ownerAlertAutoStopTimer = null;
+    }
+    const b = document.getElementById("newOrderAlertBanner");
+    if (b) b.style.display = "none";
+  }
+
+  // Shop Owner ಗೆ ಬೇರೆ ರೀತಿಯ Urgent Order Siren Tone (Dual-tone rising alarm + urgent pulse)
+  function triggerDistinctLongToneOnce() {
     if (!isSoundEnabled()) return;
     unlockAudioContext();
     try {
@@ -423,37 +490,64 @@
       if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
 
       const now = audioCtx.currentTime;
-      for (let r = 0; r < repeats; r++) {
-        const start = now + r * 0.48;
+      const notes = [
+        { f1: 660, f2: 990, t: 0, d: 0.45 },
+        { f1: 880, f2: 1320, t: 0.5, d: 0.45 },
+        { f1: 660, f2: 1100, t: 1.05, d: 0.55 }
+      ];
+
+      notes.forEach(n => {
         const osc1 = audioCtx.createOscillator();
         const osc2 = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
         osc1.type = "sawtooth";
-        osc2.type = "square";
-        osc1.frequency.setValueAtTime(780, start);
-        osc1.frequency.linearRampToValueAtTime(1180, start + 0.18);
-        osc1.frequency.linearRampToValueAtTime(780, start + 0.36);
+        osc2.type = "triangle";
 
-        osc2.frequency.setValueAtTime(520, start);
-        osc2.frequency.linearRampToValueAtTime(880, start + 0.18);
-        osc2.frequency.linearRampToValueAtTime(520, start + 0.36);
+        osc1.frequency.setValueAtTime(n.f1, now + n.t);
+        osc1.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + n.d);
 
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.45, start + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.4);
+        osc2.frequency.setValueAtTime(n.f2, now + n.t);
+        osc2.frequency.exponentialRampToValueAtTime(n.f1 * 1.25, now + n.t + n.d);
+
+        gain.gain.setValueAtTime(0.001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.55, now + n.t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
 
         osc1.connect(gain);
         osc2.connect(gain);
         gain.connect(audioCtx.destination);
 
-        osc1.start(start);
-        osc2.start(start);
-        osc1.stop(start + 0.42);
-        osc2.stop(start + 0.42);
+        osc1.start(now + n.t);
+        osc2.start(now + n.t);
+        osc1.stop(now + n.t + n.d + 0.02);
+        osc2.stop(now + n.t + n.d + 0.02);
+      });
+
+      if (navigator.vibrate) {
+        navigator.vibrate([500, 200, 500, 200, 600]);
       }
-      if (navigator.vibrate) navigator.vibrate([350, 150, 350, 150, 450]);
     } catch (e) {}
+  }
+
+  // ಒಟ್ಟು 1 ನಿಮಿಷ (60 ಸೆಕೆಂಡ್) ವರೆಗೆ ಪ್ರತಿ 5 ಸೆಕೆಂಡ್‌ಗೊಮ್ಮೆ Alert Tone
+  function playBigSirenAlert(durationMs = 60000) {
+    stopNewOrderAlert();
+    if (!isSoundEnabled()) return;
+
+    triggerDistinctLongToneOnce();
+
+    ownerAlertLoopTimer = setInterval(() => {
+      if (!isSoundEnabled()) {
+        stopNewOrderAlert();
+        return;
+      }
+      triggerDistinctLongToneOnce();
+    }, 5000);
+
+    ownerAlertAutoStopTimer = setTimeout(() => {
+      stopNewOrderAlert();
+    }, durationMs);
   }
 
   function toggleAlertSound() {
@@ -462,16 +556,16 @@
     localStorage.setItem(SOUND_KEY, String(next));
     updateSoundBtnUI();
     if (next) {
-      playBigSirenAlert(2);
-      toast("🔔 Big Alert Sound ON ಆಗಿದೆ!");
+      triggerDistinctLongToneOnce();
+      toast("🔔 1-Min Alert Sound ON ಆಗಿದೆ!");
     } else {
+      stopNewOrderAlert();
       toast("🔕 Alert Sound OFF ಆಗಿದೆ.");
     }
   }
 
   function stopVisualAlert() {
-    const b = document.getElementById("newOrderAlertBanner");
-    if (b) b.style.display = "none";
+    stopNewOrderAlert();
   }
 
   function safeNum(v, fallback = 0) {
@@ -491,7 +585,7 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._ot);
-    window._ot = setTimeout(() => { el.style.display = "none"; }, 2300);
+    window._ot = setTimeout(() => { el.style.display = "none"; }, 2600);
   }
 
   function isSafeUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()); }
@@ -615,11 +709,11 @@
     if (brandNew.length > 0) {
       const banner = document.getElementById("newOrderAlertBanner");
       if (banner) {
-        banner.textContent = `🚨 ಹೊಸ ಆರ್ಡರ್ (#${brandNew.join(", #")}) ಬಂದಿದೆ! ತಕ್ಷಣ Accept ಮಾಡಿ. (Stop Alert)`;
+        banner.textContent = `🚨 ಹೊಸ ಆರ್ಡರ್ (#${brandNew.join(", #")}) ಬಂದಿದೆ! 1-ನಿಮಿಷದ Alert ಶುರುವಾಗಿದೆ — Accept ಮಾಡಿ ಅಥವಾ Stop ಮಾಡಲು ಇಲ್ಲಿ ಒತ್ತಿ.`;
         banner.style.display = "block";
       }
-      playBigSirenAlert(3);
-      toast(`🚨 ಹೊಸ ಆರ್ಡರ್ #${brandNew[0]} ಬಂದಿದೆ!`);
+      playBigSirenAlert(60000);
+      toast(`🚨 ಹೊಸ ಆರ್ಡರ್ #${brandNew[0]} ಬಂದಿದೆ! (1-Min Alert)`);
     }
   }
 
@@ -648,12 +742,13 @@
 
   async function pullOwnerCloud(forceRender = false) {
     if (!forceRender && isUserTypingOrEditing()) return;
-    const [ordersRaw, catalogRaw, itemsRaw, zonesRaw, shopsRaw, shopStatus, cloudOwnerWd] = await Promise.all([
+    const [ordersRaw, catalogRaw, itemsRaw, zonesRaw, shopsRaw, ridersRaw, shopStatus, cloudOwnerWd] = await Promise.all([
       rtdbGet("orders"),
       rtdbGet("catalog"),
       rtdbGet("items"),
       rtdbGet("zones"),
       rtdbGet("shops"),
+      rtdbGet("riders"),
       rtdbGet("shop_status"),
       rtdbGet("owner_withdraws")
     ]);
@@ -662,6 +757,7 @@
     const adminItems = normalizeArr(itemsRaw);
     const zones = normalizeArr(zonesRaw);
     const shops = normalizeArr(shopsRaw);
+    const riders = normalizeArr(ridersRaw);
     const combinedCloudWd = normalizeArr(cloudOwnerWd);
 
     if (orders.length) {
@@ -669,7 +765,10 @@
       checkAndTriggerNewOrderAlert(orders);
     }
 
-    // Merge both catalog & admin items
+    if (riders.length) {
+      localStorage.setItem(RIDERS_KEY, JSON.stringify(riders));
+    }
+
     const mergedCatalog = [];
     catalog.forEach(it => mergedCatalog.push(normalizeCatalogItem(it)));
     adminItems.forEach(it => {
@@ -698,7 +797,7 @@
     localStorage.setItem(LEGACY_OWNER_WITHDRAW_KEY, JSON.stringify(reconciledWd));
     checkAndNotifyPaidWithdraws(reconciledWd);
 
-    const snap = JSON.stringify({ orders, mergedCatalog, zones, shops, shopStatus, reconciledWd, locked: getLockedShopId(), tab: currentOwnerTab });
+    const snap = JSON.stringify({ orders, mergedCatalog, zones, shops, riders, shopStatus, reconciledWd, locked: getLockedShopId(), tab: currentOwnerTab });
     if (forceRender || snap !== lastOwnerHash) {
       lastOwnerHash = snap;
       syncOwnerSessionUI();
@@ -1091,6 +1190,7 @@
   }
 
   function logoutOwnerShop() {
+    stopNewOrderAlert();
     localStorage.removeItem(LOCKED_SHOP_KEY);
     seenPendingOrderIds = null;
     seenPaidOwnerWdIds = null;
@@ -1263,33 +1363,41 @@
 
   async function acceptShopOrder(oid) {
     unlockAudioContext();
-    stopVisualAlert();
+    stopNewOrderAlert();
     const orders = getOrders();
     const o = orders.find(x => x && x.id === oid);
     if (!o) return;
+    const riderId = pickAutoRiderForOrder(o, orders);
     o.shopAccepted = true;
-    if (o.status === "Pending") o.status = "Accepted";
+    o.status = "Accepted";
+    o.assignedRider = riderId;
+    o.autoAssignedByShop = true;
+    if (!o.acceptedAtTs) o.acceptedAtTs = Date.now();
     await saveOrders(orders);
     renderOwnerView();
-    toast(`ಆರ್ಡರ್ #${oid} Accept ಆಗಿದೆ!`);
+    toast(`#${oid} Accept ಆಗಿದೆ! Delivery Boy (${riderId}) ಗೆ Automatically ಕಳುಹಿಸಲಾಗಿದೆ.`);
   }
 
   async function markReadyForPickup(oid) {
     unlockAudioContext();
-    stopVisualAlert();
+    stopNewOrderAlert();
     const orders = getOrders();
     const o = orders.find(x => x && x.id === oid);
     if (!o) return;
+    const riderId = o.assignedRider || pickAutoRiderForOrder(o, orders);
     o.shopAccepted = true;
     o.status = "Ready for Pickup";
+    o.assignedRider = riderId;
+    o.autoAssignedByShop = true;
+    if (!o.acceptedAtTs) o.acceptedAtTs = Date.now();
     await saveOrders(orders);
     renderOwnerView();
-    toast(`#${oid} Ready for Pickup! Rider ಗೆ ಅಲರ್ಟ್ ಕಳುಹಿಸಲಾಗಿದೆ.`);
+    toast(`#${oid} Ready for Pickup! Rider (${riderId}) ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.`);
   }
 
   async function rejectShopOrder(oid) {
     unlockAudioContext();
-    stopVisualAlert();
+    stopNewOrderAlert();
     const orders = getOrders();
     const o = orders.find(x => x && x.id === oid);
     if (!o) return;
@@ -1314,7 +1422,7 @@
     const todayEarningsList = earningOrders.filter(isTodayOrder);
 
     const pendingCount = shopOrders.filter(o => o.status === "Pending").length;
-    if (pendingCount === 0) stopVisualAlert();
+    if (pendingCount === 0) stopNewOrderAlert();
 
     const todayEarnings = todayEarningsList.reduce((s, o) => s + getOrderShopAmount(o, meta), 0);
     const availWalletBal = getOwnerAvailableBalance();
@@ -1335,7 +1443,7 @@
     } else {
       oBox.innerHTML = filteredOrders.map(o => {
         const pClass = o.status === "Delivered" || o.status === "Ready for Pickup" ? "pill ok" : o.status === "Rejected by Shop" ? "pill bad" : "pill warn";
-        const canModify = !["Ready for Pickup", "Out for Delivery", "Delivered", "Rejected by Shop"].includes(o.status) && !o.assignedRider;
+        const canModify = !["Ready for Pickup", "Out for Delivery", "Delivered", "Rejected by Shop"].includes(o.status);
         const matchingItems = (o.items || []).filter(i => i && (!i.cat || i.cat === meta.cat));
         const shopAmt = getOrderShopAmount(o, meta);
         const payInfo = `${o.paymentMethod || "COD"} (${o.paymentStatus || "Pending"})`;
@@ -1348,11 +1456,11 @@
               <span class="${pClass}">${esc(o.status)}</span>
             </div>
             <div style="margin-top:4px;"><b>ಗ್ರಾಹಕ:</b> ${esc(o.name)}</div>
-            <small style="color:var(--muted); display:block;">📍 ${esc(o.addr)} (${esc(o.zone)}) • ${esc(payInfo)}${esc(cpnInfo)}${o.assignedRider ? ` • Rider: ${esc(o.assignedRider)}` : ""}</small>
+            <small style="color:var(--muted); display:block;">📍 ${esc(o.addr)} (${esc(o.zone)}) • ${esc(payInfo)}${esc(cpnInfo)}${o.assignedRider ? ` • 🛵 Auto-Rider: <b>${esc(o.assignedRider)}</b>` : " • ⏳ Accept ಒತ್ತಿದ ತಕ್ಷಣ Auto-Rider Assign ಆಗುತ್ತದೆ"}</small>
             <div style="margin-top:5px;">${matchingItems.map(i => `${esc(i.name)} (${esc(i.cut || i.wt || "")}) ×${safeNum(i.qty, 1)}`).join(", ")}</div>
             ${o.note ? `<div class="order-note">📝 Note: ${esc(o.note)}</div>` : ""}
             <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-              ${o.status === "Pending" ? `<button type="button" class="btn btn-sm btn-success" onclick="acceptShopOrder('${esc(o.id)}')">✓ Accept</button>` : ""}
+              ${o.status === "Pending" ? `<button type="button" class="btn btn-sm btn-success" onclick="acceptShopOrder('${esc(o.id)}')">✓ Accept & Send to Rider</button>` : ""}
               ${!["Ready for Pickup", "Out for Delivery", "Delivered", "Rejected by Shop", "Cancelled"].includes(o.status) ? `<button type="button" class="btn btn-sm btn-blue" onclick="markReadyForPickup('${esc(o.id)}')">📦 Ready for Pickup</button>` : ""}
               ${canModify ? `<button type="button" class="btn btn-sm btn-danger" onclick="rejectShopOrder('${esc(o.id)}')">✕ Reject</button>` : ""}
             </div>
